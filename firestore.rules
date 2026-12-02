@@ -34,7 +34,6 @@ service cloud.firestore {
     match /withdrawals/{id}   { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if false; }
     match /settings/{id}      { allow read: if signedIn(); allow write: if isAdmin(); }
     match /admin_logs/{id}    { allow read, create: if isAdmin(); allow update, delete: if false; }
-
     match /subscriptions/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if isAdmin(); }
 
     match /payments/{id} {
@@ -61,7 +60,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.proof is string && request.resource.data.proof.size() >= 3 && request.resource.data.proof.size() <= 500
         && get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.status == 'active'
-        && (get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.type != 'app' || tickActive())
+        && (get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.type in ['normal','survey'] || tickActive())
         && request.resource.data.keys().hasOnly(['campaignId','userId','userName','proof','status','createdAt']);
       allow update: if isAdmin();
       allow delete: if false;
@@ -81,6 +80,16 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if false;
     }
+
+    match /affiliate_products/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /affiliate_clicks/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId','productId','createdAt']);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+    match /affiliate_orders/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if isAdmin(); }
+    match /affiliate_coins/{id}  { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if isAdmin(); }
 
     match /{document=**} { allow read, write: if false; }
   }
