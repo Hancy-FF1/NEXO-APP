@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Tick · NEXO EARN</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/extra.css"></head><body>
+<div class="top"><span class="brand">NEXO EARN</span><button id="logout">Logout</button></div>
+<nav class="nav"><a href="dashboard.html">Home</a><a href="campaigns.html">Campaigns</a><a href="referral.html">Referral</a><a class="on" href="bluetick.html">Blue Tick</a></nav>
+<div class="card"><h2>Blue Tick</h2><p>Status: <span id="tick" class="pill off">…</span></p>
+<p class="muted">Blue Tick unlocks NEXO referral, other app referral and premium campaigns. It must be paid with eSewa, Khalti or Bank Transfer. Wallet earnings cannot be used.</p></div>
+<div class="card"><h2>Buy / Renew</h2>
+<label>Plan</label><select id="plan"></select>
+<label>Payment method</label><select id="method"></select>
+<div id="how" class="muted" style="margin-bottom:10px;white-space:pre-wrap"></div>
+<label>Transaction ID / reference</label><input id="ref" placeholder="Transaction ID from your payment">
+<button id="pay">Submit payment for verification</button>
+<p class="muted">Blue Tick is activated only after admin verifies your payment. A screenshot alone is not accepted.</p></div>
+<div class="card"><h2>My payments</h2><div id="list"></div></div>
+<script type="module" src="js/bluetick.js"></script></body></html>
