@@ -1,0 +1,53 @@
+import { auth, db } from "./firebase-config.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { $, toast, setLoading, friendly } from "./ui.js";
+
+const mode = { v: "login" };
+const show = (m) => {
+  mode.v = m;
+  $("#nameWrap").hidden = m !== "register";
+  $("#passWrap").hidden = m === "reset";
+  $("#submit").textContent = { login: "Login", register: "Create account", reset: "Send reset link" }[m];
+  $("#submit").dataset.t = $("#submit").textContent;
+  $("#title").textContent = { login: "Welcome back", register: "Join NEXO EARN", reset: "Reset password" }[m];
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+};
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => show(b.dataset.mode));
+
+async function route(user) {
+  const snap = await getDoc(doc(db, "users", user.uid));
+  location.replace(snap.exists() && snap.data().role === "admin" ? "admin.html" : "dashboard.html");
+}
+
+$("#form").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#submit"), email = $("#email").value.trim(), pass = $("#password").value;
+  setLoading(btn, true);
+  try {
+    if (mode.v === "reset") {
+      await sendPasswordResetEmail(auth, email);
+      toast("Reset link sent. Check your email.");
+    } else if (mode.v === "register") {
+      const name = $("#name").value.trim();
+      if (name.length < 2) throw { code: "x", message: "Enter your name" };
+      if (pass.length < 8) throw { code: "auth/weak-password" };
+      const { user } = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(user, { displayName: name });
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid, displayName: name, email, role: "user",
+        blueTick: false, blueTickExpiry: null, status: "active",
+        userCode: "NX" + user.uid.slice(0, 6).toUpperCase(),
+        createdAt: serverTimestamp()
+      });
+      await sendEmailVerification(user);
+      toast("Account created. Verification email sent.");
+      route(user);
+    } else {
+      const { user } = await signInWithEmailAndPassword(auth, email, pass);
+      route(user);
+    }
+  } catch (err) { toast(err.code === "x" ? err.message : friendly(err), "err"); }
+  setLoading(btn, false);
+};
+show("login");
