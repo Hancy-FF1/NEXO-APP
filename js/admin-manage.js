@@ -2,7 +2,7 @@ import { db } from "./firebase-config.js";
 import { guard, logout } from "./guard.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, limit, runTransaction, increment, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, toast, rs } from "./ui.js";
-import { esc, tickActive, safeUrl } from "./util.js";
+import { esc, tickActive } from "./util.js";
 import { PLANS, METHODS } from "./plans.js";
 
 const { user: admin } = await guard("admin");
@@ -13,6 +13,8 @@ const note = (tx, uid, title) => tx.set(doc(collection(db, "notifications")), { 
 const num = (id) => Number(document.getElementById(id).value || 0);
 const val = (id) => document.getElementById(id).value.trim();
 const fail = (e) => toast(e.message && e.message.length < 90 ? e.message : "Action failed.", "err", 5000);
+const WALLET_FIELD = { video: "videoEarnings", survey: "surveyEarnings" };
+const TX_TYPE = { video: "video", survey: "survey" };
 
 const tabs = {
   async payments() {
@@ -24,7 +26,7 @@ const tabs = {
   async submissions() {
     const [s, c] = await Promise.all([getDocs(query(collection(db, "campaign_submissions"), where("status", "==", "pending"), limit(50))), getDocs(collection(db, "campaigns"))]);
     const t = {}; c.docs.forEach(d => t[d.id] = d.data());
-    view.innerHTML = '<div class="card"><h2>Pending submissions</h2>' + (s.docs.map(d => { const x = d.data(), cp = t[x.campaignId] || {}; return `<div class="item"><h3>${esc(cp.title)} · ${rs(cp.reward)}</h3>
+    view.innerHTML = '<div class="card"><h2>Pending submissions</h2>' + (s.docs.map(d => { const x = d.data(), cp = t[x.campaignId] || {}; return `<div class="item"><h3>${esc(cp.title)} · ${esc(cp.type)} · ${rs(cp.reward)}</h3>
       <div class="muted">User: ${esc(x.userName)}<br>Proof: <b>${esc(x.proof)}</b></div>
       <button class="sm" data-act="subOk" data-id="${d.id}">Approve</button><button class="sm no" data-act="subNo" data-id="${d.id}">Reject</button></div>`; }).join("") || '<p class="empty">Nothing pending.</p>') + '</div>';
   },
@@ -36,21 +38,38 @@ const tabs = {
   },
   async campaigns() {
     const s = await getDocs(collection(db, "campaigns"));
-    view.innerHTML = `<div class="card"><h2>New campaign</h2>
-      <input id="c_title" placeholder="Title (e.g. AVYAN)"><select id="c_type"><option value="app">Other app referral (Blue Tick only)</option><option value="normal">Normal campaign (free users)</option></select>
-      <input id="c_url" placeholder="Referral URL (https://...)"><textarea id="c_desc" placeholder="Description"></textarea><textarea id="c_ins" placeholder="Instructions"></textarea>
+    view.innerHTML = `<div class="card"><h2>New campaign / video / survey</h2>
+      <select id="c_type"><option value="app">Other app referral (Blue Tick only)</option><option value="video">Video campaign (Blue Tick only)</option><option value="survey">Survey (free users)</option><option value="normal">Normal campaign (free users)</option></select>
+      <input id="c_title" placeholder="Title (e.g. AVYAN)"><input id="c_sponsor" placeholder="Sponsor / partner name">
+      <input id="c_url" placeholder="Link: referral / video / survey URL (https://...)"><textarea id="c_desc" placeholder="Description / video requirements"></textarea><textarea id="c_ins" placeholder="Instructions / required actions"></textarea>
       <input id="c_reward" type="number" placeholder="User reward (Rs.)"><input id="c_comm" type="number" placeholder="Partner commission (Rs.)">
+      <input id="c_min" type="number" placeholder="Estimated minutes (surveys)">
       <input id="c_budget" type="number" placeholder="Campaign budget (Rs.)"><input id="c_max" type="number" placeholder="Maximum participants">
-      <label>End date</label><input id="c_end" type="date"><button id="c_save">Create campaign</button></div>
+      <label>End date / deadline</label><input id="c_end" type="date"><button id="c_save">Create</button></div>
       <div class="card"><h2>All campaigns</h2>` + (s.docs.map(d => { const c = d.data(); return `<div class="item"><h3>${esc(c.title)} <span class="pill off">${esc(c.status)}</span></h3>
       <div class="muted">${esc(c.type)} · ${rs(c.reward)} · used ${rs(c.spent)} / ${rs(c.budget)} · ${c.approvedCount || 0}/${c.maxParticipants}</div>
-      <button class="sm gray" data-act="cSet" data-v="active" data-id="${d.id}">Active</button><button class="sm gray" data-act="cSet" data-v="paused" data-id="${d.id}">Pause</button><button class="sm gray" data-act="cSet" data-v="completed" data-id="${d.id}">Complete</button><button class="sm no" data-act="cDel" data-id="${d.id}">Delete</button></div>`; }).join("") || '<p class="empty">No campaigns.</p>') + '</div>';
+      <button class="sm gray" data-act="cSet" data-v="active" data-id="${d.id}">Active</button><button class="sm gray" data-act="cSet" data-v="paused" data-id="${d.id}">Pause</button><button class="sm gray" data-act="cSet" data-v="completed" data-id="${d.id}">Complete</button><button class="sm no" data-act="cDel" data-id="${d.id}">Delete</button></div>`; }).join("") || '<p class="empty">None.</p>') + '</div>';
+  },
+  async affiliate() {
+    const [p, o, c] = await Promise.all([getDocs(collection(db, "affiliate_products")), getDocs(query(collection(db, "affiliate_orders"), where("status", "==", "pending"), limit(50))), getDoc(doc(db, "settings", "coins"))]);
+    const rate = c.data()?.rate ?? 0;
+    view.innerHTML = `<div class="card"><h2>Add product</h2>
+      <input id="a_name" placeholder="Product name"><input id="a_img" placeholder="Image URL (https://...)"><textarea id="a_desc" placeholder="Description"></textarea>
+      <input id="a_price" type="number" placeholder="Price (Rs.)"><input id="a_url" placeholder="Affiliate URL (use {CODE} where the user code goes)"><input id="a_coins" type="number" placeholder="Coin reward"><button id="a_save">Add product</button></div>
+      <div class="card"><h2>Products</h2>` + (p.docs.map(d => { const x = d.data(); return `<div class="item"><h3>${esc(x.name)} <span class="pill ${x.active ? "ok" : "off"}">${x.active ? "active" : "hidden"}</span></h3><div class="muted">${rs(x.price)} · ${esc(x.coins)} coins</div>
+      <button class="sm gray" data-act="pToggle" data-id="${d.id}" data-v="${x.active ? "0" : "1"}">${x.active ? "Hide" : "Show"}</button><button class="sm no" data-act="pDel" data-id="${d.id}">Delete</button></div>`; }).join("") || '<p class="empty">No products.</p>') + `</div>
+      <div class="card"><h2>Record verified order</h2><p class="muted">Enter an order only after the partner reports it. Coins stay pending until you confirm commission.</p>
+      <input id="o_code" placeholder="User code (e.g. NXABC123)"><select id="o_prod">${p.docs.map(d => `<option value="${d.id}">${esc(d.data().name)}</option>`).join("")}</select>
+      <input id="o_id" placeholder="Partner order ID"><button id="o_save">Record order (pending)</button></div>
+      <div class="card"><h2>Pending orders</h2>` + (o.docs.map(d => { const x = d.data(); return `<div class="item"><h3>${esc(x.productName)} · ${esc(x.coins)} coins</h3><div class="muted">User ${esc(x.userCode)} · Order ${esc(x.orderId)}</div>
+      <button class="sm" data-act="ordOk" data-id="${d.id}">Commission confirmed</button><button class="sm no" data-act="ordNo" data-id="${d.id}">Cancelled / returned</button></div>`; }).join("") || '<p class="empty">None.</p>') + `</div>
+      <div class="card"><h2>Coin value</h2><label>Rs. per 1 coin (conversion rate)</label><input id="s_rate" type="number" step="0.01" value="${esc(rate)}"><button id="s_rateSave">Save rate</button></div>`;
   },
   async settings() {
     const [p, r] = await Promise.all([getDoc(doc(db, "settings", "payment")), getDoc(doc(db, "settings", "referral"))]);
     const pd = p.data() || {}, rd = r.data() || {};
     view.innerHTML = `<div class="card"><h2>Payment instructions (shown to users)</h2>
-      <textarea id="s_pay" rows="5" placeholder="eSewa: 98XXXXXXXX (Name)\nKhalti: ...\nBank: ...">${esc(pd.text)}</textarea><button id="s_paySave">Save</button></div>
+      <textarea id="s_pay" rows="5" placeholder="eSewa: 98XXXXXXXX (Name)&#10;Khalti: ...&#10;Bank: ...">${esc(pd.text)}</textarea><button id="s_paySave">Save</button></div>
       <div class="card"><h2>NEXO referral</h2><label>Reward per referral (Rs.)</label><input id="s_rw" type="number" value="${esc(rd.reward ?? 80)}">
       <label>Total budget (Rs., 0 = unlimited)</label><input id="s_bd" type="number" value="${esc(rd.budget ?? 0)}"><p class="muted">Spent: ${rs(rd.spent)}</p><button id="s_rSave">Save</button></div>`;
   }
@@ -88,10 +107,11 @@ const actions = {
       const cnt = cd.approvedCount || 0;
       if (cnt >= cd.maxParticipants) throw new Error("Max participants reached");
       if ((cd.spent || 0) + cd.reward > cd.budget) throw new Error("Campaign budget exhausted");
+      const field = WALLET_FIELD[cd.type] || "campaignEarnings";
       tx.update(sr, { status: "approved", reviewedBy: admin.uid, reviewedAt: serverTimestamp() });
       tx.update(cr, { approvedCount: increment(1), spent: increment(cd.reward), status: cnt + 1 >= cd.maxParticipants ? "completed" : cd.status });
-      tx.set(doc(db, "wallets", d.userId), { available: increment(cd.reward), totalEarned: increment(cd.reward), campaignEarnings: increment(cd.reward) }, { merge: true });
-      tx.set(doc(collection(db, "transactions")), { userId: d.userId, amount: cd.reward, type: "campaign", status: "completed", campaignId: d.campaignId, createdAt: serverTimestamp() });
+      tx.set(doc(db, "wallets", d.userId), { available: increment(cd.reward), totalEarned: increment(cd.reward), [field]: increment(cd.reward) }, { merge: true });
+      tx.set(doc(collection(db, "transactions")), { userId: d.userId, amount: cd.reward, type: TX_TYPE[cd.type] || "campaign", status: "completed", campaignId: d.campaignId, createdAt: serverTimestamp() });
       note(tx, d.userId, "Reward Rs. " + cd.reward + " credited: " + cd.title); log(tx, "submission_approved", id);
     });
   },
@@ -127,7 +147,29 @@ const actions = {
   },
   async refNo(id) { await updateDoc(doc(db, "referrals", id), { status: "rejected", reviewedBy: admin.uid }); },
   async cSet(id, b) { await updateDoc(doc(db, "campaigns", id), { status: b.dataset.v }); },
-  async cDel(id) { if (confirm("Delete this campaign?")) await deleteDoc(doc(db, "campaigns", id)); }
+  async cDel(id) { if (confirm("Delete this campaign?")) await deleteDoc(doc(db, "campaigns", id)); },
+  async pToggle(id, b) { await updateDoc(doc(db, "affiliate_products", id), { active: b.dataset.v === "1" }); },
+  async pDel(id) { if (confirm("Delete this product?")) await deleteDoc(doc(db, "affiliate_products", id)); },
+  async ordOk(id) {
+    await runTransaction(db, async tx => {
+      const orf = doc(db, "affiliate_orders", id), o = await tx.get(orf), d = o.data();
+      if (d.status !== "pending") throw new Error("Already processed");
+      tx.update(orf, { status: "confirmed", reviewedBy: admin.uid, reviewedAt: serverTimestamp() });
+      tx.set(doc(db, "wallets", d.userId), { pendingCoins: increment(-d.coins), coins: increment(d.coins), affiliateCoinsEarned: increment(d.coins) }, { merge: true });
+      tx.set(doc(collection(db, "affiliate_coins")), { userId: d.userId, orderId: d.orderId, coins: d.coins, type: "earned", createdAt: serverTimestamp() });
+      note(tx, d.userId, d.coins + " affiliate coins credited (order " + d.orderId + ")"); log(tx, "affiliate_confirmed", id);
+    });
+  },
+  async ordNo(id) {
+    await runTransaction(db, async tx => {
+      const orf = doc(db, "affiliate_orders", id), o = await tx.get(orf), d = o.data();
+      if (d.status !== "pending") throw new Error("Already processed");
+      tx.update(orf, { status: "cancelled", reviewedBy: admin.uid, reviewedAt: serverTimestamp() });
+      tx.set(doc(db, "wallets", d.userId), { pendingCoins: increment(-d.coins) }, { merge: true });
+      tx.set(doc(collection(db, "affiliate_coins")), { userId: d.userId, orderId: d.orderId, coins: d.coins, type: "cancelled", createdAt: serverTimestamp() });
+      log(tx, "affiliate_cancelled", id);
+    });
+  }
 };
 
 view.onclick = async (e) => {
@@ -137,11 +179,36 @@ view.onclick = async (e) => {
       const url = val("c_url");
       if (!val("c_title") || !/^https?:\/\//i.test(url) || num("c_reward") <= 0 || num("c_budget") <= 0 || num("c_max") <= 0) return toast("Fill title, valid https URL, reward, budget, max participants.", "err", 5000);
       const end = val("c_end");
-      await addDoc(collection(db, "campaigns"), { title: val("c_title"), type: val("c_type") || $("#c_type").value, url, description: val("c_desc"), instructions: val("c_ins"),
-        reward: num("c_reward"), partnerCommission: num("c_comm"), budget: num("c_budget"), maxParticipants: num("c_max"), spent: 0, approvedCount: 0,
+      await addDoc(collection(db, "campaigns"), { title: val("c_title"), type: val("c_type"), sponsor: val("c_sponsor"), url, description: val("c_desc"), instructions: val("c_ins"),
+        reward: num("c_reward"), partnerCommission: num("c_comm"), minutes: num("c_min"), budget: num("c_budget"), maxParticipants: num("c_max"), spent: 0, approvedCount: 0,
         endDate: end ? Timestamp.fromDate(new Date(end + "T23:59:59")) : null, status: "active", createdAt: serverTimestamp() });
-      toast("Campaign created."); return tabs.campaigns();
+      toast("Created."); return tabs.campaigns();
     }
+    if (b.id === "a_save") {
+      if (!val("a_name") || !/^https?:\/\//i.test(val("a_url")) || num("a_coins") <= 0) return toast("Name, valid https affiliate URL and coin reward are required.", "err", 5000);
+      await addDoc(collection(db, "affiliate_products"), { name: val("a_name"), image: val("a_img"), description: val("a_desc"), price: num("a_price"), url: val("a_url"), coins: num("a_coins"), active: true, createdAt: serverTimestamp() });
+      toast("Product added."); return tabs.affiliate();
+    }
+    if (b.id === "o_save") {
+      const code = val("o_code").toUpperCase(), pid = val("o_prod"), oid = val("o_id").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
+      if (!code || !pid || !oid) return toast("User code, product and order ID are required.", "err");
+      const q = await getDocs(query(collection(db, "users"), where("userCode", "==", code), limit(1)));
+      if (q.empty) throw new Error("User code not found");
+      const uid = q.docs[0].id;
+      await runTransaction(db, async tx => {
+        const orf = doc(db, "affiliate_orders", "ord_" + oid), o = await tx.get(orf);
+        if (o.exists()) throw new Error("Duplicate order ID");
+        const p = await tx.get(doc(db, "affiliate_products", pid));
+        if (!p.exists()) throw new Error("Product not found");
+        const coins = Number(p.data().coins || 0);
+        tx.set(orf, { userId: uid, userCode: code, productId: pid, productName: p.data().name, orderId: oid, coins, status: "pending", createdAt: serverTimestamp() });
+        tx.set(doc(db, "wallets", uid), { pendingCoins: increment(coins) }, { merge: true });
+        tx.set(doc(collection(db, "affiliate_coins")), { userId: uid, orderId: oid, coins, type: "pending", createdAt: serverTimestamp() });
+        log(tx, "affiliate_order_recorded", "ord_" + oid);
+      });
+      toast("Order recorded."); return tabs.affiliate();
+    }
+    if (b.id === "s_rateSave") { await setDoc(doc(db, "settings", "coins"), { rate: num("s_rate"), minWithdrawCoins: 3000 }, { merge: true }); return toast("Saved."); }
     if (b.id === "s_paySave") { await setDoc(doc(db, "settings", "payment"), { text: val("s_pay") }, { merge: true }); return toast("Saved."); }
     if (b.id === "s_rSave") { await setDoc(doc(db, "settings", "referral"), { reward: num("s_rw"), budget: num("s_bd") }, { merge: true }); return toast("Saved."); }
     const act = b.dataset.act; if (!act) return;
@@ -160,3 +227,4 @@ async function open(t) {
 }
 document.querySelectorAll("[data-tab]").forEach(a => a.onclick = (e) => { e.preventDefault(); open(a.dataset.tab); });
 open("payments");
+  
