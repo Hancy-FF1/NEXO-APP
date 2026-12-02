@@ -2,9 +2,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        && userDoc(request.auth.uid).role == 'admin';
+    }
+    function tickActive() {
+      let u = userDoc(request.auth.uid);
+      return u.blueTick == true && u.blueTickExpiry != null && u.blueTickExpiry > request.time;
+    }
+    function planOk(d) {
+      return (d.plan == '1m' && d.amount == 299) || (d.plan == '3m' && d.amount == 499) || (d.plan == '1y' && d.amount == 999);
     }
 
     match /users/{uid} {
@@ -20,12 +28,59 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /wallets/{uid}      { allow read: if signedIn() && (request.auth.uid == uid || isAdmin()); allow write: if false; }
-    match /transactions/{id}  { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if false; }
+    match /wallets/{uid}      { allow read: if signedIn() && (request.auth.uid == uid || isAdmin()); allow write: if isAdmin(); }
+    match /transactions/{id}  { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow create: if isAdmin(); allow update, delete: if false; }
     match /notifications/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if isAdmin(); }
-    match /campaigns/{id}     { allow read: if signedIn(); allow write: if isAdmin(); }
     match /withdrawals/{id}   { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if false; }
     match /settings/{id}      { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /admin_logs/{id}    { allow read, create: if isAdmin(); allow update, delete: if false; }
+
+    match /subscriptions/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow write: if isAdmin(); }
+
+    match /payments/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && planOk(request.resource.data)
+        && request.resource.data.method in ['esewa','khalti','bank']
+        && request.resource.data.reference is string
+        && request.resource.data.reference.size() >= 3 && request.resource.data.reference.size() <= 60
+        && request.resource.data.keys().hasOnly(['userId','userName','plan','amount','method','reference','status','createdAt']);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /campaigns/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    match /campaign_submissions/{sid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && sid == request.resource.data.campaignId + '_' + request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.proof is string && request.resource.data.proof.size() >= 3 && request.resource.data.proof.size() <= 500
+        && get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.status == 'active'
+        && (get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.type != 'app' || tickActive())
+        && request.resource.data.keys().hasOnly(['campaignId','userId','userName','proof','status','createdAt']);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /referrals/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin()
+        || resource.data.referrerCode == userDoc(request.auth.uid).userCode);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.referredUid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.verified == false
+        && request.resource.data.keys().hasOnly(['referredUid','referredName','referrerCode','status','verified','createdAt']);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified'])
+        && request.resource.data.verified == true;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
 
     match /{document=**} { allow read, write: if false; }
   }
