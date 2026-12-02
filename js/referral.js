@@ -5,6 +5,7 @@ import { $, toast } from "./ui.js";
 import { tickActive, esc } from "./util.js";
 
 const { profile } = await guard("user");
+$("#loading").hidden = true;
 $("#logout").onclick = logout;
 if (!tickActive(profile)) { $("#locked").hidden = false; }
 else {
