@@ -42,18 +42,19 @@ $("#form").onsubmit = async (e) => {
       });
       await sendEmailVerification(user);
       await signOut(auth);
-      toast("Account created. Check your email (and Spam), verify, then login.");
+      toast("Account created! NEXO EARN sent a verification link to " + email + ". Open your email (check Spam too), click the link, then login.", "ok", 9000);
       show("login");
     } else {
       const { user } = await signInWithEmailAndPassword(auth, email, pass);
       if (!user.emailVerified) {
         await sendEmailVerification(user).catch(() => {});
         await signOut(auth);
-        throw { code: "x", message: "Email not verified. New verification link sent. Check Inbox/Spam." };
+        throw { code: "x", message: "Email not verified. NEXO EARN sent a new verification link to your email. Verify it, then login." };
       }
-      route(user);
+      toast("Login successful! Welcome to NEXO EARN.");
+      setTimeout(() => route(user), 1000);
     }
-  } catch (err) { toast(err.code === "x" ? err.message : friendly(err), "err"); }
+  } catch (err) { toast(err.code === "x" ? err.message : friendly(err), "err", 7000); }
   setLoading(btn, false);
 };
 show("login");
