@@ -4,4 +4,8 @@
 <nav class="nav" id="tabs"><a href="admin.html">← Back</a>
 <a href="#" data-tab="payments">Payments</a><a href="#" data-tab="submissions">Submissions</a><a href="#" data-tab="referrals">Referrals</a><a href="#" data-tab="campaigns">Campaigns</a><a href="#" data-tab="affiliate">Affiliate</a><a href="#" data-tab="settings">Settings</a></nav>
 <div id="view"></div>
+<script>
+addEventListener('error', e => alert('Load error: ' + (e.message || (e.target && e.target.src))), true);
+addEventListener('unhandledrejection', e => alert('Error: ' + e.reason));
+</script>
 <script type="module" src="js/admin-manage.js"></script></body></html>
