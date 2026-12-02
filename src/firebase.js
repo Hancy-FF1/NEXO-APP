@@ -4,13 +4,13 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth
 import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
-};
+    apiKey: "AIzaSyDiDkvBR-SKmbtIELIlUugg20DQOyTeqA8",
+    authDomain: "nexxoapps1.firebaseapp.com",
+    projectId: "nexxoapps1",
+    storageBucket: "nexxoapps1.firebasestorage.app",
+    messagingSenderId: "807184378381",
+    appId: "1:807184378381:web:135edfe201b1f8d5924344",
+  };
 
 const configured = !Object.values(firebaseConfig).some(v => String(v).startsWith("PASTE_"));
 let app, auth, db;
