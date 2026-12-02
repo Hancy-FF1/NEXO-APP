@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <title>NEXO EARN — Earn. Create. Grow.</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark">N</span> NEXO <b>EARN</b></a>
+  <nav><a href="#features">Features</a><a href="#blue-tick">Blue Tick</a><a href="#how">How it works</a></nav>
+  <a class="btn btn-small" href="#account">Get started</a>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">NEPAL'S CREATOR COMMUNITY</span>
+      <h1>Earn. Create.<br><span>Grow together.</span></h1>
+      <p>A place to build your creator profile, discover campaigns and request account verification.</p>
+      <div class="hero-actions"><a class="btn" href="#account">Create account</a><a class="btn btn-ghost" href="#blue-tick">Explore Blue Tick</a></div>
+      <p class="small muted">Demo starter — earning and payouts are not enabled until reviewed and connected.</p>
+    </div>
+    <div class="hero-panel">
+      <div class="panel-glow"></div><div class="mini-card">
+        <div class="mini-top"><span class="dot"></span> NEXO CREATOR</div>
+        <div class="avatar">N</div><h3>Your creator journey</h3><p class="muted">A profile built around your work.</p>
+        <div class="stat-row"><div><strong>01</strong><small>Profile</small></div><div><strong>02</strong><small>Campaigns</small></div><div><strong>03</strong><small>Growth</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <div class="section-heading"><span class="eyebrow">BUILT FOR CREATORS</span><h2>Everything starts with a profile.</h2></div>
+    <div class="feature-grid">
+      <article class="feature"><span>✦</span><h3>Creator profile</h3><p>Set up your public identity and keep your creator details in one place.</p></article>
+      <article class="feature"><span>↗</span><h3>Campaigns</h3><p>Discover creator campaigns when they are published by the NEXO team.</p></article>
+      <article class="feature"><span>✓</span><h3>Verification</h3><p>Request a Blue Tick plan and submit payment details for review.</p></article>
+    </div>
+  </section>
+
+  <section id="blue-tick" class="section pricing-section">
+    <div class="section-heading"><span class="eyebrow">ACCOUNT VERIFICATION</span><h2>Choose your Blue Tick plan.</h2><p class="muted">Payment QR will be added by the admin after an official merchant QR is available.</p></div>
+    <div class="pricing-grid">
+      <article class="price-card"><h3>1 Month</h3><div class="price">रु. 299</div><p class="muted">One-month verification request</p><button class="btn plan-btn" data-plan="1 Month" data-amount="299">Choose plan</button></article>
+      <article class="price-card featured"><span class="popular">POPULAR</span><h3>3 Months</h3><div class="price">रु. 499</div><p class="muted">Three-month verification request</p><button class="btn plan-btn" data-plan="3 Months" data-amount="499">Choose plan</button></article>
+      <article class="price-card"><h3>1 Year</h3><div class="price">रु. 999</div><p class="muted">One-year verification request</p><button class="btn plan-btn" data-plan="1 Year" data-amount="999">Choose plan</button></article>
+    </div>
+    <p class="small muted center">A plan purchase does not guarantee verification. Admin review and payment confirmation are required.</p>
+  </section>
+
+  <section id="how" class="section how-section"><div><span class="eyebrow">SIMPLE PROCESS</span><h2>Clear steps. Reviewed payments.</h2></div><ol><li>Create and verify your account.</li><li>Choose a Blue Tick plan.</li><li>Follow the payment instructions shown by NEXO.</li><li>Submit your transaction reference for review.</li><li>Admin confirms payment and approves or rejects the request.</li></ol></section>
+
+  <section id="account" class="section account-section">
+    <div class="auth-intro"><span class="eyebrow">JOIN NEXO EARN</span><h2>Start with your account.</h2><p class="muted">Use an email address you can access. Verify your email before requesting account features.</p></div>
+    <div class="auth-card">
+      <div class="tabs"><button class="tab active" data-tab="signup">Create account</button><button class="tab" data-tab="login">Log in</button></div>
+      <form id="auth-form">
+        <label id="name-wrap">Display name<input id="displayName" autocomplete="name" placeholder="Your creator name"></label>
+        <label>Email address<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Password<input id="password" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters"></label>
+        <button class="btn full" id="auth-submit" type="submit">Create account</button>
+      </form>
+      <button class="text-button" id="forgot-btn" type="button">Forgot password?</button>
+      <p id="auth-message" class="message" aria-live="polite"></p>
+      <div class="divider"></div><p id="user-state" class="small muted">You are not signed in.</p>
+      <div class="inline-actions"><a class="btn btn-ghost btn-small" href="pages/dashboard.html">Open dashboard</a><button class="btn btn-ghost btn-small" id="logout-btn" type="button">Log out</button></div>
+    </div>
+  </section>
+</main>
+<footer><a class="brand" href="#">NEXO <b>EARN</b></a><span class="muted small">© 2026 NEXO EARN. Built for creators.</span><a href="pages/admin.html">Admin</a></footer>
+<script type="module" src="src/app.js"></script>
+</body></html>
