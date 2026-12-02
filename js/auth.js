@@ -15,6 +15,12 @@ const show = (m) => {
 };
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => show(b.dataset.mode));
 
+// Referral link: index.html?ref=NXABC123
+try {
+  const r = new URLSearchParams(location.search).get("ref");
+  if (r && /^[A-Za-z0-9]{4,12}$/.test(r)) localStorage.setItem("nx_ref", r.toUpperCase());
+} catch {}
+
 async function route(user) {
   const snap = await getDoc(doc(db, "users", user.uid));
   location.replace(snap.exists() && snap.data().role === "admin" ? "admin.html" : "dashboard.html");
@@ -34,12 +40,21 @@ $("#form").onsubmit = async (e) => {
       if (pass.length < 8) throw { code: "auth/weak-password" };
       const { user } = await createUserWithEmailAndPassword(auth, email, pass);
       await updateProfile(user, { displayName: name });
+      const code = "NX" + user.uid.slice(0, 6).toUpperCase();
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid, displayName: name, email, role: "user",
         blueTick: false, blueTickExpiry: null, status: "active",
-        userCode: "NX" + user.uid.slice(0, 6).toUpperCase(),
-        createdAt: serverTimestamp()
+        userCode: code, createdAt: serverTimestamp()
       });
+      let ref = null;
+      try { ref = localStorage.getItem("nx_ref"); } catch {}
+      if (ref && ref !== code) {
+        await setDoc(doc(db, "referrals", user.uid), {
+          referredUid: user.uid, referredName: name, referrerCode: ref,
+          status: "pending", verified: false, createdAt: serverTimestamp()
+        }).catch(() => {});
+        try { localStorage.removeItem("nx_ref"); } catch {}
+      }
       await sendEmailVerification(user);
       await signOut(auth);
       toast("Account created! NEXO EARN sent a verification link to " + email + ". Open your email (check Spam too), click the link, then login.", "ok", 9000);
