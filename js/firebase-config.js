@@ -5,12 +5,12 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-aut
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  storageBucket: "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyDiDkvBR-SKmbtIELIlUugg20DQOyTeqA8",
+  authDomain: "nexxoapps1.firebaseapp.com",
+  projectId: "nexxoapps1",
+  storageBucket: "nexxoapps1.firebasestorage.app",
+  messagingSenderId: "807184378381",
+  appId: "1:807184378381:web:135edfe201b1f8d5924344"
 };
 
 const app = initializeApp(firebaseConfig);
