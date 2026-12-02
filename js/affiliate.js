@@ -14,10 +14,10 @@ const [wR, sR, pR, hR] = await Promise.allSettled([
 ]);
 $("#loading").hidden = true;
 const w = (wR.status === "fulfilled" && wR.value.data()) || {};
-const rate = Number((sR.status === "fulfilled" && sR.value.data()?.rate) || 0);
-$("#coins").textContent = Number(w.coins || 0).toLocaleString();
-$("#pcoins").textContent = Number(w.pendingCoins || 0).toLocaleString();
-$("#value").textContent = rate ? rs((w.coins || 0) * rate) : "Set by admin";
+const rate = Number((sR.status === "fulfilled" && sR.value.data()?.rate) || 1);
+$("#avail").textContent = rs(w.available);
+$("#pend").textContent = rs(w.pending);
+$("#rate").textContent = "1 coin = " + rs(rate);
 
 const code = profile.userCode;
 const link = (u) => u.includes("{CODE}") ? u.replace(/\{CODE\}/g, encodeURIComponent(code)) : u + (u.includes("?") ? "&" : "?") + "sub=" + encodeURIComponent(code);
@@ -25,7 +25,7 @@ const prods = pR.status === "fulfilled" ? pR.value.docs.map(d => ({ id: d.id, ..
 $("#list").innerHTML = prods.length ? prods.map(p => `<div class="card">
   ${p.image && /^https?:\/\//i.test(p.image) ? `<img src="${esc(p.image)}" alt="" style="max-width:100%;border-radius:10px;margin-bottom:8px">` : ""}
   <h3>${esc(p.name)}</h3><p class="muted">${esc(p.description)}</p>
-  <p>Price: <b>${rs(p.price)}</b> · Earn <b>${esc(p.coins)} coins</b></p>
+  <p>Price: <b>${rs(p.price)}</b> · Earn <b>${rs(Number(p.coins || 0) * rate)}</b></p>
   <a class="btn" data-pid="${p.id}" target="_blank" rel="noopener noreferrer" href="${esc(safeUrl(link(p.url || "")))}">Get my link / Buy</a></div>`).join("") : '<p class="empty">No products yet.</p>';
 $("#list").onclick = (e) => {
   const a = e.target.closest("a[data-pid]"); if (!a) return;
@@ -33,5 +33,4 @@ $("#list").onclick = (e) => {
 };
 
 const hist = (hR.status === "fulfilled" ? hR.value.docs.map(d => d.data()) : []).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-$("#hist").innerHTML = hist.length ? hist.map(h => `<div class="row"><span>Order ${esc(h.orderId)}</span><b>${esc(h.coins)} coins</b><small>${esc(h.type)}</small></div>`).join("") : '<p class="empty">No coin activity yet.</p>';
-    
+$("#hist").innerHTML = hist.length ? hist.map(h => `<div class="row"><span>Order ${esc(h.orderId)}</span><b>${rs(h.amount)}</b><small>${esc(h.type)}</small></div>`).join("") : '<p class="empty">No affiliate activity yet.</p>';
