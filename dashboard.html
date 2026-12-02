@@ -1,0 +1,29 @@
+<!doctype html><html lang="ne"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard - NEXO EARN</title><link rel="stylesheet" href="assets/style.css"></head><body>
+<div class="wrap"><h1>NEXO EARN 🇳🇵</h1>
+<div class="card"><h2 id="hi">...</h2><div id="ver" class="msg"></div>
+<button class="alt" id="resend" style="display:none">Verification email feri pathaune</button></div>
+<div class="card" id="info"></div>
+<div class="card"><b>Profile edit</b><input id="name" placeholder="Naam"><input id="phone" placeholder="Phone">
+<button id="save">Save</button><div class="msg" id="msg"></div></div>
+<button class="alt" id="out">Logout</button></div>
+<script type="module">
+import {auth,db} from "./assets/app.js";
+import {onAuthStateChanged,signOut,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {doc,getDoc,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+const row=(k,v)=>{const d=document.createElement("div");d.className="row";const a=document.createElement("span"),b=document.createElement("b");a.textContent=k;b.textContent=v;d.append(a,b);$("info").append(d)};
+onAuthStateChanged(auth,async u=>{if(!u)return location.href="index.html";
+await u.reload();
+if(!u.emailVerified){$("ver").textContent="Email verify garnus (inbox/spam herne).";$("resend").style.display="block"}
+$("resend").onclick=async()=>{await sendEmailVerification(u);$("ver").textContent="Email pathaiyo."};
+const s=await getDoc(doc(db,"users",u.uid));if(!s.exists())return;const d=s.data();
+$("hi").textContent="Namaste, "+d.displayName;$("name").value=d.displayName;$("phone").value=d.phone||"";
+row("Email",d.email);row("Account status",d.status);
+row("Membership",d.blueTick?"Blue Tick ✔":"Free");
+row("Referral code",d.referralCode);
+row("Available balance","NPR "+d.walletAvailable);row("Total earned","NPR "+d.totalEarned);
+$("save").onclick=async()=>{try{await updateDoc(doc(db,"users",u.uid),{displayName:$("name").value.trim().slice(0,60),phone:$("phone").value.trim().slice(0,20)});$("msg").textContent="Save bhayo."}catch(e){$("msg").textContent="Save huna sakena."}}});
+$("out").onclick=()=>signOut(auth).then(()=>location.href="index.html");
+</script></body></html>
