@@ -4,6 +4,8 @@ import { collection, doc, getDoc, getDocs, query, where, orderBy, limit, getCoun
 import { $, rs, toast } from "./ui.js";
 
 const { user, profile } = await guard("user");
+
+// Show profile data immediately
 $("#hello").textContent = "Hi, " + (profile.displayName || "there");
 $("#code").textContent = profile.userCode || "";
 $("#logout").onclick = logout;
@@ -18,25 +20,28 @@ const active = profile.blueTick === true && exp && exp > new Date();
 $("#tick").textContent = active ? "Active until " + exp.toLocaleDateString() : "Not active";
 $("#tick").className = "pill " + (active ? "ok" : "off");
 
-const w = (await getDoc(doc(db, "wallets", user.uid))).data() || {};
+function list(el, items, render, empty) {
+  el.innerHTML = items.length ? items.map(render).join("") : `<p class="empty">${empty}</p>`;
+}
+
+// Load everything at the same time
+const [walletR, campR, txR, noteR] = await Promise.allSettled([
+  getDoc(doc(db, "wallets", user.uid)),
+  getCountFromServer(query(collection(db, "campaigns"), where("status", "==", "active"))),
+  getDocs(query(collection(db, "transactions"), where("userId", "==", user.uid), orderBy("createdAt", "desc"), limit(10))),
+  getDocs(query(collection(db, "notifications"), where("userId", "==", user.uid), orderBy("createdAt", "desc"), limit(10)))
+]);
+
+const w = (walletR.status === "fulfilled" && walletR.value.data()) || {};
 $("#avail").textContent = rs(w.available);
 $("#pending").textContent = rs(w.pending);
 $("#total").textContent = rs(w.totalEarned);
 $("#coins").textContent = Number(w.coins || 0).toLocaleString();
 
-try {
-  const c = await getCountFromServer(query(collection(db, "campaigns"), where("status", "==", "active")));
-  $("#campaigns").textContent = c.data().count;
-} catch { $("#campaigns").textContent = "0"; }
+$("#campaigns").textContent = campR.status === "fulfilled" ? campR.value.data().count : "0";
 
-function list(el, items, render, empty) {
-  el.innerHTML = items.length ? items.map(render).join("") : `<p class="empty">${empty}</p>`;
-}
-try {
-  const tx = await getDocs(query(collection(db, "transactions"), where("userId", "==", user.uid), orderBy("createdAt", "desc"), limit(10)));
-  list($("#tx"), tx.docs.map(d => d.data()), t => `<div class="row"><span>${t.type || ""}</span><b>${rs(t.amount)}</b><small>${t.status || ""}</small></div>`, "No transactions yet.");
-} catch { $("#tx").innerHTML = '<p class="empty">No transactions yet.</p>'; }
-try {
-  const n = await getDocs(query(collection(db, "notifications"), where("userId", "==", user.uid), orderBy("createdAt", "desc"), limit(10)));
-  list($("#notes"), n.docs.map(d => d.data()), t => `<div class="row"><span>${t.title || ""}</span></div>`, "No notifications.");
-} catch { $("#notes").innerHTML = '<p class="empty">No notifications.</p>'; }
+const txs = txR.status === "fulfilled" ? txR.value.docs.map(d => d.data()) : [];
+list($("#tx"), txs, t => `<div class="row"><span>${t.type || ""}</span><b>${rs(t.amount)}</b><small>${t.status || ""}</small></div>`, "No transactions yet.");
+
+const notes = noteR.status === "fulfilled" ? noteR.value.docs.map(d => d.data()) : [];
+list($("#notes"), notes, t => `<div class="row"><span>${t.title || ""}</span></div>`, "No notifications.");
