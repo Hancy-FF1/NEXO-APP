@@ -1,8 +1,8 @@
 export const $ = (s) => document.querySelector(s);
-export function toast(msg, type = "ok") {
+export function toast(msg, type = "ok", ms = 3500) {
   const t = document.createElement("div");
   t.className = "toast " + type; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 export function setLoading(btn, on) { btn.disabled = on; btn.dataset.t ??= btn.textContent; btn.textContent = on ? "Please wait…" : btn.dataset.t; }
 export const rs = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN");
