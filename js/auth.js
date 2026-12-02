@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { $, toast, setLoading, friendly } from "./ui.js";
 
@@ -41,10 +41,16 @@ $("#form").onsubmit = async (e) => {
         createdAt: serverTimestamp()
       });
       await sendEmailVerification(user);
-      toast("Account created. Verification email sent.");
-      route(user);
+      await signOut(auth);
+      toast("Account created. Check your email (and Spam), verify, then login.");
+      show("login");
     } else {
       const { user } = await signInWithEmailAndPassword(auth, email, pass);
+      if (!user.emailVerified) {
+        await sendEmailVerification(user).catch(() => {});
+        await signOut(auth);
+        throw { code: "x", message: "Email not verified. New verification link sent. Check Inbox/Spam." };
+      }
       route(user);
     }
   } catch (err) { toast(err.code === "x" ? err.message : friendly(err), "err"); }
