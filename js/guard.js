@@ -6,6 +6,7 @@ export function guard(requiredRole) {
   return new Promise((resolve) => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) return location.replace("index.html");
+      if (!user.emailVerified) { await signOut(auth); return location.replace("index.html"); }
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         let profile = snap.exists() ? snap.data() : null;
